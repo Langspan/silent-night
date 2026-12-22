@@ -270,7 +270,9 @@ func test_gadgets_and_team_receive_the_scene_lighting() -> void:
 
 
 func test_quiet_restraint_views_and_interrupts() -> void:
-	for mode: String in ["arrest", "alarm", "reduced", "release", "turn", "walls", "night vision"]:
+	for mode: String in [
+		"arrest", "alarm", "reduced", "release", "turn", "walls", "night vision", "crouch"
+	]:
 		var stage: Stage = await Stage.open(tree)
 		stage.clear_elves()
 		stage.clear_captors()
@@ -292,6 +294,10 @@ func test_quiet_restraint_views_and_interrupts() -> void:
 				wall.add_child(collision)
 				stage.battle.add_child(wall)
 				wall.global_position = p.global_position + Vector3(side * .75, 1.5, 0)
+		if mode == "crouch":
+			stage.bot.key(KEY_C, true)
+			await physics_frames(20)
+			check(p.is_crouched(), "low approach")
 		await physics_frames(4)
 		stage.bot.key(KEY_Y, true)
 		await physics_frames(5)
@@ -308,7 +314,7 @@ func test_quiet_restraint_views_and_interrupts() -> void:
 			stage.bot.key(KEY_Y, true)
 		elif mode == "turn":
 			stage.turn(1.0)
-		elif mode == "arrest":
+		elif mode in ["arrest", "crouch"]:
 			await physics_frames(45)
 			check(p.camera.current and p.hands.visible, "control is first person")
 			stage.bot.key(KEY_F, true)
@@ -318,8 +324,39 @@ func test_quiet_restraint_views_and_interrupts() -> void:
 		await physics_frames(4)
 		check(p.camera.current and p.hands.visible, "sight restored on " + mode)
 		check(guard.secured == (mode != "release"), "grip independent of view on " + mode)
-		if mode == "arrest":
+		if mode in ["arrest", "crouch"]:
 			stage.bot.key(KEY_F, true)
 			await physics_frames(64)
 			check(guard.body.in_cuffs and p.camera.current, "finished quietly")
 		await stage.close()
+
+
+func test_santa_keeps_both_arms_outside_his_coat() -> void:
+	var stage: Stage = await Stage.open(tree)
+	stage.clear_elves()
+	await stage.beside_santa()
+	var santa := stage.battle.hostage
+	var rig := santa.body.skeleton
+	var clearance := 1.
+	var width := 1.
+	var standing := 0
+	santa.untie()
+	for tick: int in 206:
+		if tick == 152:
+			stage.place(santa.global_position + santa.facing() * 3.6, 0)
+		await tree.process_frame
+		var local := santa.global_transform.affine_inverse() * rig.global_transform
+		var hips := local * rig.get_bone_global_pose(rig.find_bone("Hips")).origin
+		for side: int in [-1, 1]:
+			var arm := "Left" if side < 0 else "Right"
+			for joint: String in ["ForeArm", "Hand"]:
+				var bone := rig.find_bone(arm + joint)
+				var pt := local * rig.get_bone_global_pose(bone).origin - hips
+				clearance = minf(clearance, Vector2(pt.x, pt.z).length())
+				if santa.body.poser.sit < .1:
+					standing += 1
+					width = minf(width, pt.x * side)
+	check(standing > 0 and not santa.is_rising(), "sampled released pose")
+	check(clearance > .256, "wrists and elbows clear the coat during release %.3f" % clearance)
+	check(width > .245, "each arm stays on its side while upright %.3f" % width)
+	await stage.close()

@@ -110,10 +110,10 @@ func apply() -> void:
 		_crouch(crouch.value * (1.0 - sit))
 	if not relaxed:
 		_alert_pose()
-	if relaxed:
-		_loose_arms(1.0 - sit)
 	if sit > 0.001:
 		_seat(sit)
+	if relaxed:
+		_santa_arms()
 	if is_instance_valid(pin_target):
 		_restrain()
 	elif body.weapon != null:
@@ -244,17 +244,33 @@ func _seat(weight: float) -> void:
 		),
 		weight
 	)
+
+
+## Follow a single wrist path from the lap around the coat. Blending
+## independent seated and standing bone rotations folded the elbows inward.
+func _santa_arms() -> void:
+	var hips := _bone("Hips").origin
+	var frame := body.global_basis
 	var lift := _attention.value * _joined.value
-	var lap := _bone("Hips").origin + body.global_basis * Vector3(0, 0.14, -0.32)
-	lap += body.global_basis * Vector3(0, 0.16, -0.13) * lift
+	var lap := Vector3(0, .14 + .16 * lift, -.32 - .13 * lift)
 	if driving:
-		lap += body.global_basis * Vector3(0, .185 + .028 * sin(6.4 * _time), -.125)
+		lap += Vector3(0, .185 + .028 * sin(6.4 * _time), -.125)
 		_turn("Head", Vector3(-.14, .048 * sin(2 * _time), 0), .93)
-	var spacing := lerpf(0.19, 0.045, _joined.value)
+	var spacing := lerpf(.19, .045, _joined.value)
+	var free := 1. - sit
+	var step := clampf(body.pace / 2., 0., 1.)
+	var sway := sin(_stride * 4.4) * step
+	var spread := smoothstep(.04, .63, free)
 	for side: int in [-1, 1]:
-		var across := body.global_basis.x * side
 		var arm := LEFT if side < 0 else RIGHT
-		ArmReach.solve(body.skeleton, arm, lap + across * spacing, across + Vector3.DOWN, weight)
+		var across := frame.x * side
+		var swing := side * sway
+		var low := Vector3(0, .006 + .062 * swing * swing, -.124 + .185 * swing)
+		var reach := lap.lerp(low, smoothstep(.24, 1., free))
+		reach.x = side * lerpf(spacing, .332 + .008 * sin(_time * 1.5), spread)
+		var pole := across * (1. + spread * .25) + Vector3.DOWN * sit + frame.z * (.87 * free)
+		ArmReach.solve(body.skeleton, arm, hips + frame * reach, pole)
+		_bend(arm[2], Vector3.ZERO, free)
 
 
 func _crouch(weight: float) -> void:
@@ -265,21 +281,6 @@ func _crouch(weight: float) -> void:
 		_turn(side + "Foot", Vector3.ZERO, weight)
 	_lean("Spine02", 0.34 * weight)
 	_lean("Spine01", 0.30 * weight)
-
-
-## Arms that hang and swing with the stride, for someone who is not carrying a rifle.
-func _loose_arms(weight: float) -> void:
-	var reach := clampf(body.pace / 2.0, 0.0, 1.0) * 0.42
-	var beat := sin(_stride * 4.4)
-	var breathe := sin(_time * 1.5) * 0.015
-	for sign_x: float in [1.0, -1.0]:
-		var side := "Left" if sign_x > 0.0 else "Right"
-		var swing := beat * reach * sign_x
-		_turn(side + "Shoulder", Vector3(0, 0, -0.03 * sign_x), weight)
-		_turn(side + "Arm", Vector3(swing, 0, (-1.12 + breathe) * sign_x), weight)
-		var bend := swing - 0.20 - maxf(-swing, 0.0) * 0.6
-		_turn(side + "ForeArm", Vector3(bend, 0, -1.20 * sign_x), weight)
-		_turn(side + "Hand", Vector3(bend - 0.05, 0, -1.24 * sign_x), weight)
 
 
 ## Sets a bone to an angle measured from its rest pose in the model's own axes.

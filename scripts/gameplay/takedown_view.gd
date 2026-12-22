@@ -95,7 +95,7 @@ func track(elapsed: float, progress: float) -> void:
 	var u := smoothstep(.42, 1., progress) if tying else smoothstep(.03, END, elapsed)
 	var middle := _player.global_position.lerp(_guard.global_position, .53)
 	var low := _player.is_crouched()
-	var height := (1.47 if not low else 1.09) - .12 * u
+	var height := (1.17 if low else 1.47) - .12 * u
 	var aim := middle + Vector3.UP * height
 	if tying:
 		var rig := _guard.body.skeleton
@@ -104,10 +104,12 @@ func track(elapsed: float, progress: float) -> void:
 	var back := _player.global_basis
 	var reach := .98 if tying else 1.46
 	var lateral := back.x * (reach - .12 * u)
+	# WHY: Clear a worktop when both characters are low and close together.
+	var rise := .39 if low else .10
 	var origin := (
 		aim
 		+ back.z * (-.22 + .14 * u if tying else .43 - .32 * u)
-		+ Vector3.UP * (.05 if tying else .10)
+		+ Vector3.UP * (.05 if tying else rise)
 	)
 	if _side == 0.:
 		_side = -1. if _clear(origin - lateral, aim) else 1.
@@ -117,7 +119,7 @@ func track(elapsed: float, progress: float) -> void:
 		return
 	_double.global_transform = _player.global_transform
 	_double.poser.pin_target = _guard
-	_double.poser.crouch_goal = .96 if low else .23 * smoothstep(.1, .48, progress)
+	_double.poser.crouch_goal = .67 if low else .23 * smoothstep(.1, .48, progress)
 	_double.poser.snatch = elapsed
 	_double.poser.fasten = progress
 	_double.set_motion(_player.speed_now, get_physics_process_delta_time())
