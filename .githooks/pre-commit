@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# WHY: same gate as Claude and CI, so nothing broken reaches the public repo. When several agent
+# sessions share one checkout, run the gate on the exact staged snapshot rather than the working
+# tree so another session's unfinished edits can neither block this commit nor hide inside it.
+set -uo pipefail
+root="$(git rev-parse --show-toplevel)"
+snapshot="$(mktemp -d)"
+trap 'rm -rf "$snapshot"' EXIT
+
+git checkout-index --all --prefix="$snapshot/"
+# WHY: .private-words is gitignored, so copy it into the snapshot if present so local checks run.
+[ -f "$root/.private-words" ] && cp "$root/.private-words" "$snapshot/.private-words"
+if [ -d "$root/.godot" ]; then
+  # WHY: reuse the import cache, but strip UID/filesystem caches and dirty assets so other
+  # sessions' uncommitted files never leak into or break the snapshot import.
+  cp -R "$root/.godot" "$snapshot/.godot"
+  rm -f "$snapshot/.godot/uid_cache.bin" "$snapshot"/.godot/editor/filesystem_cache*
+  git diff --name-only -z | while IFS= read -r -d '' path; do
+    rm -f "$snapshot/.godot/imported/$(basename "$path")"-*
+  done
+  git ls-files --others --exclude-standard -z | while IFS= read -r -d '' path; do
+    rm -f "$snapshot/.godot/imported/$(basename "$path")"-*
+  done
+fi
+# WHY: tests listed in tests/slow_tests.txt can be skipped on quick pre-commit; full land runs all.
+export TEST_QUICK=1
+# WHY: `langspan commit --shared` runs the full declared gate on the exact commit, so the hook only
+# repeats quick checks (including format, lint, and private-words).
+[ "${LANGSPAN_COMMIT_GATE:-}" = declared ] && export CHECK_QUICK_ONLY=1
+cd "$snapshot" && exec tools/check.sh

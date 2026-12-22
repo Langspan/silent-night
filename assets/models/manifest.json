@@ -1,0 +1,464 @@
+{
+  "_schema": {
+    "description": "Per-role 3D model registry audited by tools/asset_audit.gd. Add entries under \"models\" keyed by role name.",
+    "entry_fields": {
+      "role": "Unique role identifier matching the entry key (e.g. \"player_craft\")",
+      "file": "Godot res:// path to the primary LOD0 .glb or .gltf model",
+      "lod1": "Optional res:// path to the decimated LOD1 .glb model (with ShadowProxy)",
+      "size_m": "[width_x, height_y, length_z] real-world AABB dimensions in meters",
+      "forward": "Model forward axis, default \"+z\" (rotate PI around Y in Godot for -Z forward)",
+      "licence": "Verified free commercial licence (e.g. \"CC0 1.0\", \"CC BY 4.0\")",
+      "source": "Author and source URL (must also be logged in assets/CREDITS.md)",
+      "notes": "Origin (ground min_y=0), named parts (Hull/Turret/Gun/Muzzle), tri budgets, and exact changes"
+    }
+  },
+  "models": {
+    "santa": {
+      "role": "santa",
+      "file": "res://assets/models/people/santa.glb",
+      "size_m": [
+        1.271,
+        1.82,
+        0.549
+      ],
+      "licence": "CC BY 4.0",
+      "source": "lawtrigg, https://sketchfab.com/3d-models/santa-a682b18feb8243eaa3c83035216b5c02"
+    },
+    "carbine": {
+      "role": "carbine",
+      "file": "res://assets/models/carbine.glb",
+      "size_m": [
+        0.096,
+        0.368,
+        1.117
+      ],
+      "licence": "CC BY 4.0",
+      "source": "javadbayat, https://sketchfab.com/3d-models/m4a4-carbine-pbr-free-model-7db8ad6ac71d4c0a8df13850d6d01338"
+    },
+    "hands": {
+      "role": "hands",
+      "file": "res://assets/models/hands.glb",
+      "size_m": [
+        0.651,
+        0.398,
+        0.918
+      ],
+      "licence": "CC BY 4.0",
+      "source": "bobeer, https://sketchfab.com/3d-models/gloves-for-fps-game-3b321da343714e9597e3e86af8a0a7a6"
+    },
+    "elf": {
+      "role": "elf",
+      "file": "res://assets/models/people/soldier_us_hq.glb",
+      "size_m": [
+        1.277,
+        1.8,
+        0.463
+      ],
+      "licence": "CC BY 4.0",
+      "source": "see assets/CREDITS.md"
+    },
+    "captor": {
+      "role": "captor",
+      "file": "res://assets/models/people/soldier_ru_hq.glb",
+      "size_m": [
+        1.277,
+        1.8,
+        0.463
+      ],
+      "licence": "CC BY 4.0",
+      "source": "see assets/CREDITS.md"
+    },
+    "estate": {
+      "role": "estate",
+      "file": "res://assets/models/estate.glb",
+      "size_m": [22.1, 11.5, 20.7],
+      "licence": "CC0 1.0",
+      "source": "original, tools/blender/build_estate.py"
+    },
+    "house": {
+      "role": "house",
+      "file": "res://assets/models/house.glb",
+      "size_m": [
+        15.8,
+        9.01,
+        12.513
+      ],
+      "licence": "CC0 1.0",
+      "source": "original, tools/blender"
+    },
+    "door_ext": {
+      "role": "door_ext",
+      "file": "res://assets/models/door_ext.glb",
+      "size_m": [
+        1.004,
+        2.074,
+        0.202
+      ],
+      "licence": "CC0 1.0",
+      "source": "original"
+    },
+    "door_int": {
+      "role": "door_int",
+      "file": "res://assets/models/door_int.glb",
+      "size_m": [
+        0.954,
+        2.074,
+        0.192
+      ],
+      "licence": "CC0 1.0",
+      "source": "original"
+    },
+    "charge": {
+      "role": "charge",
+      "file": "res://assets/models/charge.glb",
+      "size_m": [
+        0.158,
+        1.44,
+        0.053
+      ],
+      "licence": "CC0 1.0",
+      "source": "original"
+    },
+    "flashbang": {
+      "role": "flashbang",
+      "file": "res://assets/models/flashbang.glb",
+      "size_m": [
+        0.047,
+        0.127,
+        0.048
+      ],
+      "licence": "CC0 1.0",
+      "source": "original"
+    },
+    "ears": {
+      "role": "ears",
+      "file": "res://assets/models/ears.glb",
+      "size_m": [
+        0.370,
+        0.182,
+        0.140
+      ],
+      "licence": "CC0 1.0",
+      "source": "original"
+    },
+    "window_frame": {
+      "role": "window_frame",
+      "file": "res://assets/models/window_frame.glb",
+      "size_m": [
+        1.0,
+        1.0,
+        0.06
+      ],
+      "licence": "CC0 1.0",
+      "source": "original"
+    },
+    "ammo_box": {
+      "role": "ammo_box",
+      "file": "res://assets/models/props/ammo_box.glb",
+      "size_m": [
+        0.087,
+        0.177,
+        0.258
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/ammo_box"
+    },
+    "armchair_01": {
+      "role": "armchair_01",
+      "file": "res://assets/models/props/armchair_01.glb",
+      "size_m": [
+        0.848,
+        1.065,
+        0.766
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/armchair_01"
+    },
+    "brass_candleholders": {
+      "role": "brass_candleholders",
+      "file": "res://assets/models/props/brass_candleholders.glb",
+      "size_m": [
+        0.261,
+        0.401,
+        0.097
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/brass_candleholders"
+    },
+    "cardboard_box_01": {
+      "role": "cardboard_box_01",
+      "file": "res://assets/models/props/cardboard_box_01.glb",
+      "size_m": [
+        0.387,
+        0.342,
+        0.516
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/cardboard_box_01"
+    },
+    "classicconsole_01": {
+      "role": "classicconsole_01",
+      "file": "res://assets/models/props/classicconsole_01.glb",
+      "size_m": [
+        1.543,
+        0.949,
+        0.589
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/classicconsole_01"
+    },
+    "classicnightstand_01": {
+      "role": "classicnightstand_01",
+      "file": "res://assets/models/props/classicnightstand_01.glb",
+      "size_m": [
+        0.568,
+        0.7,
+        0.424
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/classicnightstand_01"
+    },
+    "coffeetable_01": {
+      "role": "coffeetable_01",
+      "file": "res://assets/models/props/coffeetable_01.glb",
+      "size_m": [
+        1.54,
+        0.523,
+        0.973
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/coffeetable_01"
+    },
+    "dining_chair_02": {
+      "role": "dining_chair_02",
+      "file": "res://assets/models/props/dining_chair_02.glb",
+      "size_m": [
+        0.434,
+        0.973,
+        0.576
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/dining_chair_02"
+    },
+    "dining_table": {
+      "role": "dining_table",
+      "file": "res://assets/models/props/dining_table.glb",
+      "size_m": [
+        2.256,
+        0.877,
+        1.39
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/dining_table"
+    },
+    "fancy_picture_frame_01": {
+      "role": "fancy_picture_frame_01",
+      "file": "res://assets/models/props/fancy_picture_frame_01.glb",
+      "size_m": [
+        0.603,
+        0.464,
+        0.02
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/fancy_picture_frame_01"
+    },
+    "gothicbed_01": {
+      "role": "gothicbed_01",
+      "file": "res://assets/models/props/gothicbed_01.glb",
+      "size_m": [
+        1.494,
+        1.534,
+        2.04
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/gothicbed_01"
+    },
+    "gothiccabinet_01": {
+      "role": "gothiccabinet_01",
+      "file": "res://assets/models/props/gothiccabinet_01.glb",
+      "size_m": [
+        1.719,
+        2.361,
+        1.117
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/gothiccabinet_01"
+    },
+    "gothiccommode_01": {
+      "role": "gothiccommode_01",
+      "file": "res://assets/models/props/gothiccommode_01.glb",
+      "size_m": [
+        1.201,
+        1.212,
+        0.581
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/gothiccommode_01"
+    },
+    "lantern_01": {
+      "role": "lantern_01",
+      "file": "res://assets/models/props/lantern_01.glb",
+      "size_m": [
+        0.122,
+        0.294,
+        0.097
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/lantern_01"
+    },
+    "lantern_chandelier_01": {
+      "role": "lantern_chandelier_01",
+      "file": "res://assets/models/props/lantern_chandelier_01.glb",
+      "size_m": [
+        0.579,
+        0.878,
+        0.575
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/lantern_chandelier_01"
+    },
+    "mantel_clock_01": {
+      "role": "mantel_clock_01",
+      "file": "res://assets/models/props/mantel_clock_01.glb",
+      "size_m": [
+        0.342,
+        0.16,
+        0.126
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/mantel_clock_01"
+    },
+    "medical_box": {
+      "role": "medical_box",
+      "file": "res://assets/models/props/medical_box.glb",
+      "size_m": [
+        0.525,
+        0.098,
+        0.35
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/medical_box"
+    },
+    "metal_office_desk": {
+      "role": "metal_office_desk",
+      "file": "res://assets/models/props/metal_office_desk.glb",
+      "size_m": [
+        2.0,
+        0.788,
+        0.947
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/metal_office_desk"
+    },
+    "old_military_crate": {
+      "role": "old_military_crate",
+      "file": "res://assets/models/props/old_military_crate.glb",
+      "size_m": [
+        1.816,
+        0.301,
+        0.976
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/old_military_crate"
+    },
+    "portable_generator": {
+      "role": "portable_generator",
+      "file": "res://assets/models/props/portable_generator.glb",
+      "size_m": [
+        0.818,
+        0.577,
+        0.564
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/portable_generator"
+    },
+    "portable_searchlight": {
+      "role": "portable_searchlight",
+      "file": "res://assets/models/props/portable_searchlight.glb",
+      "size_m": [
+        0.165,
+        0.185,
+        0.253
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/portable_searchlight"
+    },
+    "rockingchair_01": {
+      "role": "rockingchair_01",
+      "file": "res://assets/models/props/rockingchair_01.glb",
+      "size_m": [
+        0.708,
+        0.995,
+        0.833
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/rockingchair_01"
+    },
+    "sofa_03": {
+      "role": "sofa_03",
+      "file": "res://assets/models/props/sofa_03.glb",
+      "size_m": [
+        2.731,
+        1.118,
+        0.925
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/sofa_03"
+    },
+    "vintage_cabinet_01": {
+      "role": "vintage_cabinet_01",
+      "file": "res://assets/models/props/vintage_cabinet_01.glb",
+      "size_m": [
+        2.022,
+        2.235,
+        0.67
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/vintage_cabinet_01"
+    },
+    "vintage_grandfather_clock_01": {
+      "role": "vintage_grandfather_clock_01",
+      "file": "res://assets/models/props/vintage_grandfather_clock_01.glb",
+      "size_m": [
+        0.626,
+        2.191,
+        0.427
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/vintage_grandfather_clock_01"
+    },
+    "vintage_wooden_drawer_01": {
+      "role": "vintage_wooden_drawer_01",
+      "file": "res://assets/models/props/vintage_wooden_drawer_01.glb",
+      "size_m": [
+        1.715,
+        1.091,
+        1.007
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/vintage_wooden_drawer_01"
+    },
+    "wooden_military_crate": {
+      "role": "wooden_military_crate",
+      "file": "res://assets/models/props/wooden_military_crate.glb",
+      "size_m": [
+        1.242,
+        0.465,
+        0.52
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/wooden_military_crate"
+    },
+    "woodenchair_01": {
+      "role": "woodenchair_01",
+      "file": "res://assets/models/props/woodenchair_01.glb",
+      "size_m": [
+        0.688,
+        2.274,
+        0.658
+      ],
+      "licence": "CC0 1.0",
+      "source": "Poly Haven, https://polyhaven.com/a/woodenchair_01"
+    }
+  }
+}
