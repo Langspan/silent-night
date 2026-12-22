@@ -122,14 +122,20 @@ func _animate() -> void:
 	var active := smoothstep(0.0, .26, _age) * (1.0 - smoothstep(4.55, 5.4, _elapsed))
 	var march := active * (1.0 - smoothstep(0.0, .17, _elapsed))
 	_figure.rotation.z = cos(phase) * .047 * active
-	_figure.position.y = -.008 * absf(sin(phase)) * march
+	var sole := INF
 	var key := _figure.get_node("Key") as Node3D
 	key.rotation.z = -_age * 3.5 + sin(phase) * .06
 	for side: int in [-1, 1]:
 		var leg := _figure.get_node("Leg%d" % side) as Node3D
 		var arm := _figure.get_node("Arm%d" % side) as Node3D
 		leg.rotation.x = .63 * sin(phase) * side * march
+		# WHY: The boot is an ellipsoid. Keep the lowest point on the floor as it rolls.
+		var pose := Transform3D(_figure.basis, Vector3.ZERO) * leg.transform
+		var up := pose.basis.transposed() * Vector3.UP
+		var extent := (up * ToyDesign.BOOT_RADII).length()
+		sole = minf(sole, (pose * ToyDesign.BOOT_CENTER).y - extent)
 		arm.rotation.x = -.76 - (.24 + .24 * cos(phase) * side) * active
+	_figure.position.y = -sole
 	var count := floori(_age / BEAT)
 	if count != _beat and not playing:
 		_beat = count

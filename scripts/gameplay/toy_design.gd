@@ -3,6 +3,9 @@ class_name ToyDesign
 extends RefCounted
 
 const W := preload("res://scripts/gameplay/workshop.gd")
+const GLASS_RADIUS := .0405
+const BOOT_CENTER := Vector3(0, -.125, .014)
+const BOOT_RADII := Vector3(.0235, .018, .0405)
 const GOLD := W.BRASS
 const RED := W.RED
 const WHITE := W.IVORY
@@ -51,7 +54,7 @@ static func drummer(parent: Node3D) -> void:
 		p.lathe(Vector3(0, -57, 0), Vector3(39, 115, 39), WHITE)
 		p.lathe(Vector3(0, -94, 0), Vector3(43, 60, 43), INK)
 		p.lathe(Vector3(0, -69, 0), Vector3(47, 8, 47), GOLD)
-		p.ball(Vector3(0, -125, 14), Vector3(47, 36, 81), INK)
+		p.ball(BOOT_CENTER * 1000., BOOT_RADII * 2000., INK)
 		var leg := p.finish(parent, Vector3(s * 28, 143, 0))
 		leg.name = "Leg%d" % s
 		p = W.new()
@@ -73,6 +76,9 @@ static func parcel() -> Node3D:
 	var item := Node3D.new()
 	var p := W.new()
 	p.box(Vector3.ZERO, Vector3(338, 252, 66), W.GREEN)
+	p.box(Vector3(0, 0, -30), Vector3(342, 256, 7), INK)
+	for corner: int in [-1, 1]:
+		p.box(Vector3(130 * corner, 0, 24), Vector3(81, 249, 9), INK)
 	p.box(Vector3(0, 0, 39), Vector3(351, 264, 25), RED)
 	for s: int in [-1, 1]:
 		p.box(Vector3(0, 113 * s, 52), Vector3(348, 4, 3), GOLD)
@@ -98,31 +104,43 @@ static func parcel() -> Node3D:
 	p.ball(Vector3(0, 0, 77), Vector3.ONE * 48, INK)
 	p.hoop(Vector3(0, 0, 95), 39, GOLD)
 	p.ball(Vector3(0, 0, 98), Vector3.ONE * 24, Color("e63613"))
+	for i: int in 8:
+		var a := i * PI * .25
+		p.box(Vector3(59 * cos(a), 59 * sin(a), 54), Vector3(12, 3, 3), GOLD, Vector3(0, 0, a))
 	p.finish(item, Vector3(0, 1340, 47))
 	return item
 
 
 static func bauble() -> Node3D:
 	var item := Node3D.new()
+	item.name = "FlashBauble"
+	var globe := SphereMesh.new()
+	globe.radius = GLASS_RADIUS
+	globe.height = GLASS_RADIUS * 2.
+	globe.radial_segments = 56
+	globe.rings = 31
+	var glass := MeshInstance3D.new()
+	glass.name = "RubyGlass"
+	glass.mesh = globe
+	var finish := ShaderMaterial.new()
+	finish.shader = preload("res://scripts/gameplay/bauble.gdshader")
+	glass.material_override = finish
+	glass.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	item.add_child(glass)
+	# WHY: Fluted brass crown and the split ring catch light independently of the glass.
 	var p := W.new()
-	p.ball(Vector3.ZERO, Vector3.ONE * 81, RED)
-	p.lathe(Vector3.ZERO, Vector3(82, 7, 82), GOLD)
-	for s: int in [-1, 1]:
-		p.lathe(Vector3(0, s * 8, 0), Vector3(81, 1.8, 81), GOLD)
-		for i: int in 12:
-			var a := TAU * i / 12
-			p.box(
-				Vector3(sin(a) * 35.6, s * 19, cos(a) * 35.6),
-				Vector3(6, 6, 3),
-				WHITE,
-				Vector3(-s * .48, a, .785)
-			)
-		p.lathe(Vector3(0, s * 31, 0), Vector3(56, 2, 56), GOLD)
-	p.lathe(Vector3(0, 45, 0), Vector3(30, 3, 30), INK)
-	p.lathe(Vector3(0, 41, 0), Vector3(28, 17, 28), GOLD)
-	p.hoop(Vector3(0, 55, 0), 22, GOLD)
-	var shell := p.finish(item)
-	(shell.material_override as ShaderMaterial).set_shader_parameter("glass", true)
+	p.lathe(Vector3(0, 41, 0), Vector3(29, 11, 29), GOLD, Vector3.ZERO, .86)
+	p.lathe(Vector3(0, 46, 0), Vector3(27, 2.5, 27), INK)
+	p.lathe(Vector3(0, 48, 0), Vector3(28, 2, 28), GOLD)
+	for i: int in 16:
+		var a := i * TAU / 16.
+		p.ball(Vector3(13.3 * sin(a), 40., 13.3 * cos(a)), Vector3(3.0, 10., 3.0), GOLD)
+	p.box(Vector3(0, 50, 0), Vector3(9, 5, 6), INK)
+	p.hoop(Vector3(0, 61, 0), 26, GOLD)
+	p.box(Vector3(12, 50, 0), Vector3(25, 3.6, 8), INK, Vector3(0, 0, -.11))
+	p.box(Vector3(32, 36, 0), Vector3(3.6, 31, 8), INK, Vector3(0, 0, .64))
+	p.ball(Vector3(5, 51, 3.2), Vector3(4.8, 4.8, 2), GOLD)
+	p.finish(item).name = "Crown"
 	return item
 
 

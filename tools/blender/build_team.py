@@ -7,6 +7,7 @@ from pathlib import Path
 import bpy
 import bmesh
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 out = Path(
     os.environ.get(
@@ -19,6 +20,51 @@ points, faces, colors = [], [], []
 dark, brown, russet, tan = "3B2722", "6F4430", "985C35", "BE8554"
 buff, ivory, black, horn = "D6B98F", "F3E6CA", "211B19", "AA815D"
 red, gold, ox, hoof = "BE2223", "F6B94C", "64211C", "342922"
+
+
+# Vertex alpha identifies the finish, independently of fur tint and baked shade.
+finish_code = {
+    black: 0.2,
+    "0B0D0E": 0.2,
+    "281609": 0.2,
+    "FFF5E5": 0.2,
+    red: 0.4,
+    ox: 0.4,
+    hoof: 0.4,
+    gold: 0.6,
+    horn: 0.8,
+}
+
+
+def occlude(mesh):
+    """Short cosine-weighted rays darken seams without baking a light direction.
+    Use each moving part's own BVH so the turning head leaves no shadow behind.
+    """
+    mesh.update()
+    verts = mesh.vertices
+    tree = BVHTree.FromPolygons(
+        [v.co for v in verts], [f.vertices[:] for f in mesh.polygons]
+    )
+    rays = []
+    for j in range(48):
+        a = j * 2.39996323
+        r = math.sqrt((j + 0.5) / 48.0)
+        rays.append(Vector((r * math.cos(a), r * math.sin(a), math.sqrt(1 - r * r))))
+    colors = mesh.color_attributes["Fur"].data
+    for v in verts:
+        n = v.normal.normalized()
+        if not n.length:
+            continue
+        q = n.to_track_quat("Z", "Y")
+        start = v.co + n * 0.0012
+        blocked = 0.0
+        for ray in rays:
+            distance = tree.ray_cast(start, q @ ray, 0.18)[3]
+            if distance is not None:
+                blocked += (1.0 - distance / 0.18) ** 2
+        src = colors[v.index].color
+        fade = max(0.24, (1.0 - blocked / len(rays)) ** 1.65)
+        colors[v.index].color = (src[0] * fade, src[1] * fade, src[2] * fade, src[3])
 
 
 def tube(seq, color, segments=12, ref=(1, 0, 0), loop=False):
@@ -43,7 +89,8 @@ def tube(seq, color, segments=12, ref=(1, 0, 0), loop=False):
             points.append((pos.x, -pos.z, pos.y))
             dye = color(pos, i) if callable(color) else color
             colors.append(
-                tuple((int(dye[l : l + 2], 16) / 255) ** 2.2 for l in [0, 2, 4]) + (1,)
+                tuple((int(dye[l : l + 2], 16) / 255) ** 2.2 for l in [0, 2, 4])
+                + (finish_code.get(dye, 1.0),)
             )
             cur = start + i * segments
             if i or loop:
@@ -93,6 +140,7 @@ def finish(name, origin=(0, 0, 0)):
     bm.free()
     for polygon in mesh.polygons:
         polygon.use_smooth = True
+    occlude(mesh)
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     obj.location = org
@@ -210,15 +258,24 @@ tube(
     lambda p, i: ivory if p.z < -0.7 or i in [1, 2, 3] else buff,
     22,
 )
-for s in [-1, 1]:
-    tube(
-        [
-            (0.068 * s, 1.27, -0.713, 0.065),
-            (0.074 * s, 1.027, -0.713, 0.082),
-            (0.039 * s, 0.785, -0.666, 0.008),
-        ],
-        buff,
-    )
+# Layer the shaggy throat bib into the neck instead of two pointed cones.
+for layer in range(3):
+    for i in range(-6, 7):
+        a = i * 0.203 + 0.034 * math.sin(i + layer * 8)
+        z = -0.58 - 0.175 * math.cos(a) + 0.032 * layer
+        x = 0.161 * math.sin(a)
+        h = 1.21 - 0.102 * layer + 0.022 * math.sin(3.1 * i + layer)
+        length = 0.138 + 0.041 * math.cos(a) + 0.012 * math.sin(6.7 * i + 3.2 * layer)
+        tube(
+            [
+                (x * 0.82, h, z + 0.04, 0.036, 0.032),
+                (x, h - 0.066, z, 0.032, 0.021),
+                (x * 1.04, h - 0.127, z + 0.020, 0.025, 0.023),
+                (x * 1.01, h - length, z + 0.062, 0.008, 0.006),
+            ],
+            lambda p, k: ivory if k in (1, 2) and layer < 2 else buff,
+            8,
+        )
 harness(0, 0.957, -0.195, 0.244, 0.311, 0.016, 0.038, ox)
 harness(0, 0.957, -0.195, 0.26, 0.33, 0.016, 0.026, red)
 harness(0, 1.147, -0.535, 0.197, 0.148, 0.221, 0.05, ox)
@@ -238,7 +295,31 @@ for j in [-1, 1]:
         ref=(0, 1, 0),
     )
     for z in [-0.31, -0.11, 0.089, 0.26, 0.458]:
-        ball(j * 0.268, 1.015 - z * 0.049, z, 0.021, 0.032, 0.032, gold, 9)
+        # Follow the leather as it tapers over the hindquarter.
+        x = 0.264 - 0.060 * max(0.0, z) - 0.16 * max(0.0, -0.22 - z)
+        h = 1.012 - z * 0.067 + 0.37 * max(0.0, -0.22 - z)
+        ball(j * x, h, z, 0.018, 0.023, 0.023, gold, 12)
+    for dz in (-0.044, 0.044):
+        tube(
+            [
+                (j * 0.278, 0.987, -0.195 + dz, 0.006),
+                (j * 0.287, 1.048, -0.195 + dz, 0.006),
+            ],
+            gold,
+            8,
+        )
+    for y in (0.987, 1.048):
+        tube([(j * 0.284, y, -0.239, 0.006), (j * 0.284, y, -0.151, 0.006)], gold, 8)
+    for y in (-0.015, 0.015):
+        tube(
+            [
+                (j * 0.278, 1.026 + y, -0.13, 0.0025),
+                (j * 0.271, 1.003 + y, 0.168, 0.0025),
+                (j * 0.256, 0.978 + y, 0.492, 0.0025),
+            ],
+            tan,
+            6,
+        )
 for i in range(-3, 4):
     t = i * 0.407
     ball(
@@ -289,7 +370,26 @@ for s in [-1, 1]:
     ball(s * 0.12, 1.497, -0.887, 0.038, 0.036, 0.05, buff)
     ball(s * 0.129, 1.495, -0.896, 0.034, 0.029, 0.042, black)
     ball(s * 0.141, 1.495, -0.906, 0.028, 0.023, 0.032, "281609")
-    ball(s * 0.157, 1.503, -0.921, 0.007, 0.007, 0.007, "FFF5E5")
+    ball(s * 0.164, 1.504, -0.922, 0.0045, 0.0045, 0.0045, "FFF5E5")
+    tube(
+        [
+            (s * 0.067, 1.308, -1.165, 0.002),
+            (s * 0.077, 1.309, -1.114, 0.004),
+            (s * 0.075, 1.318, -1.043, 0.002),
+        ],
+        dark,
+        8,
+    )
+    tube(
+        [
+            (s * 0.118, 1.536, -0.82, 0.009),
+            (s * 0.144, 1.535, -0.875, 0.012),
+            (s * 0.131, 1.542, -0.93, 0.006),
+        ],
+        buff,
+        10,
+        ref=(0, 1, 0),
+    )
     tube(
         [
             (s * 0.134, 1.538, -0.832, 0.012),

@@ -38,6 +38,7 @@ var in_cuffs := false
 var dead := false
 var pace := 0.0
 var seed_id := 0
+var _bands: Array[MeshInstance3D] = []
 var _aim := Damped.new()
 var _anim: AnimationPlayer
 var _tree: AnimationTree
@@ -94,6 +95,7 @@ func give_up() -> void:
 func die() -> void:
 	poser.drop()
 	dead = true
+	show_bands(0.)
 	if _tree != null:
 		_tree.active = false
 	if _anim.has_animation("Death"):
@@ -239,3 +241,43 @@ func _draw_in_arms() -> void:
 		var arm := BodyPoser.LEFT if side < 0.0 else BodyPoser.RIGHT
 		var goal := to_global(Vector3(side * 0.29, 0.16, 0.76))
 		ArmReach.solve(skeleton, arm, goal, global_basis * Vector3(side * 0.42, -1, 0), weight)
+
+
+## The strap closes on the forearm just above the glove. Releasing use
+## before the fastener catches removes it on the very next pose.
+func show_bands(pull: float) -> void:
+	if pull <= 0. or poser.cuffed.value < .81:
+		for band: MeshInstance3D in _bands:
+			band.hide()
+		return
+	if _bands.is_empty():
+		var buckle := StandardMaterial3D.new()
+		buckle.albedo_color = Color("c5b589")
+		buckle.roughness = .46
+		buckle.metallic = .39
+		var strap := CylinderMesh.new()
+		strap.top_radius = .056
+		strap.bottom_radius = .054
+		strap.height = .03
+		strap.radial_segments = 20
+		strap.material = buckle
+		for i: int in 2:
+			var band := MeshInstance3D.new()
+			band.mesh = strap
+			add_child(band)
+			_bands.append(band)
+	for i: int in 2:
+		var arm := BodyPoser.LEFT if i == 0 else BodyPoser.RIGHT
+		var hand := _joint(arm[2])
+		var axis := hand.direction_to(_joint(arm[1]))
+		var basis := Basis(Quaternion(Vector3.UP, axis))
+		var radius := 1.18 - .18 * pull
+		var shape := Vector3(radius, pull, radius)
+		_bands[i].global_transform = Transform3D(basis.scaled_local(shape), hand + axis * .045)
+		_bands[i].show()
+
+
+func _joint(joint: String) -> Vector3:
+	return (
+		skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(joint)).origin
+	)

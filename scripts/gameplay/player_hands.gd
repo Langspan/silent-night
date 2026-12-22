@@ -241,10 +241,12 @@ func _place_left_hand(delta: float) -> void:
 	var pressure := 0.002 * aim_amount + minf(0.002, _back * 0.12)
 	var home := Transform3D(Basis(), _hand_shift + Vector3(pressure, pressure, 0.0))
 	var working := player.tools.is_working() and rope == Vector3.INF
-	var weight := _work_hand.follow(1.0 if working else 0.0, 0.124, delta)
+	var weight := _work_hand.follow(
+		1.0 if working else 0.0, .060 if player.tools.hold.held != null else .124, delta
+	)
 	if working:
-		_cutting = player.tools.focus is Hostage
 		_restraining = player.tools.hold.held != null
+		_cutting = not _restraining and player.tools.focus is Hostage
 	_hook.visible = _cutting and weight > 0.33
 	if weight > 0.001:
 		var reach := Vector3(-0.145, -0.252 + sin(_breath * 13.0) * 0.009, -0.432)

@@ -253,12 +253,14 @@ func _build_sky() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.42, 0.52, 0.72)
 	environment.ambient_light_energy = 0.19
-	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 	environment.tonemap_exposure = EXPOSURE
 	environment.ssao_enabled = true
 	environment.ssao_radius = 0.7
 	environment.ssao_intensity = 2.4
+	environment.ssao_detail = .74
+	environment.ssao_light_affect = .22
 	environment.ssil_enabled = true
 	environment.ssil_radius = 3.0
 	environment.ssr_enabled = true
@@ -374,9 +376,11 @@ func _piece(at: Vector3, extent: Vector3, tint: Color) -> MeshInstance3D:
 	box.size = extent
 	part.mesh = box
 	part.position = at
-	var finish := StandardMaterial3D.new()
-	finish.albedo_color = tint
+	var gilt := tint.g > .5
+	var finish := Look.surface("ribbon_gold" if gilt else "wrap_red")
 	part.material_override = finish
-	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# WHY: Wrapping scraps touch the rug. Only the solid box and lid need shadow maps.
+	if extent.y < .008:
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(part)
 	return part

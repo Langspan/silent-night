@@ -5,11 +5,15 @@ extends RefCounted
 var held: Captor
 var progress := 0.0
 var _elapsed := 0.0
+var _view: TakedownView
 var _player: Player
 
 
 func _init(owner: Player) -> void:
 	_player = owner
+	_view = TakedownView.new()
+	_player.tools.add_child(_view)
+	_view.setup(_player)
 
 
 func available() -> Captor:
@@ -43,13 +47,16 @@ func take(guard: Captor) -> void:
 	guard.surrender(true)
 	guard.secured = true
 	guard.velocity = Vector3.ZERO
+	_view.begin(guard)
 	_player.battle.sounds.close("cloth", -5)
 	_player.battle.noise(guard.chest(), 2.3)
 
 
 func release() -> void:
+	_view.finish()
 	if is_instance_valid(held):
 		held.secured = false
+		held.body.poser.fasten = 0.
 		held.body.poser.crouch_goal = 0
 	held = null
 	progress = 0.0
@@ -73,11 +80,15 @@ func move(delta: float) -> void:
 	held.move_and_slide()
 	held.turn_to(-back.z + back.x * .29, delta, 9)
 	held.body.set_motion(held.get_position_delta().length() / delta, delta)
-	held.duck_under_arm(.39 if not _player.is_crouched() else .94, delta)
+	var pull := sin(PI * smoothstep(.02, .42, _elapsed))
+	var low := .39 + .204 * pull + .23 * smoothstep(.18, .72, progress)
+	held.duck_under_arm(.94 if _player.is_crouched() else low, delta)
 	if not _player.battle.clear_line(_player.chest(), held.chest()):
 		release()
 		return
 	progress = progress + delta if Input.is_action_pressed("use") else 0.0
+	held.body.poser.fasten = progress
+	_view.track(_elapsed, progress)
 	if progress >= 1.0:
 		held.cuff()
 		_player.battle.sounds.close("zip", -5)

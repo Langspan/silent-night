@@ -18,7 +18,7 @@ func launch(from: Vector3, velocity: Vector3) -> void:
 	max_contacts_reported = 1
 	var shape := CollisionShape3D.new()
 	var ball := SphereShape3D.new()
-	ball.radius = 0.035
+	ball.radius = ToyDesign.GLASS_RADIUS
 	shape.shape = ball
 	add_child(shape)
 	var bounce := PhysicsMaterial.new()

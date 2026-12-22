@@ -28,7 +28,10 @@ Controls are in the pause menu (Esc). F1 opens live tuning sliders.
   patrol can leave its post to investigate. The Burgermeister stays with Santa. You get two toys.
 - **Y** behind an unaware or distracted guard takes hold of him. Move slowly with
   him between you and incoming fire. You need both hands. Hold **F** for one second
-  to cuff him or tap **Y** to release. Watch your sides and avoid tight turns.
+  to cuff him or tap **Y** to release. Letting go of **F** cancels the cuff.
+  A quiet grab can briefly show the shoulder and wrists from the side. Turn away
+  to look around immediately. Choose **Reduced motion** in the pause menu to
+  stay in first person. Night vision also keeps the first-person view.
 - Hold **B** at a door to place Gift Wrap. **T** detonates your charges and calls
   Bravo. **G** throws a flash bauble. Keep clear of the blast.
 

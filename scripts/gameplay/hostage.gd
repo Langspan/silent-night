@@ -237,10 +237,7 @@ func _greet() -> void:
 func _answer() -> void:
 	if battle.elves.is_empty() or battle.elves[0].is_alive():
 		if _drummer_deserves_credit():
-			battle.speak("Santa", "That little drummer. He gets a raise.", eye())
-			var thanks := create_tween()
-			thanks.tween_interval(2.95)
-			thanks.tween_callback(_praise_drumming)
+			battle.speak("Santa", "I heard the drum. I knew you'd come.", eye())
 			return
 		battle.speak("Santa", str(battle.lines.pick("santa_free")), eye())
 		return
@@ -266,7 +263,7 @@ func restraint() -> Vector3:
 	return _tie.global_position
 
 
-## Leave room for urgent radio traffic and abandon the joke if the situation changes.
+## A quiet rescue leaves a moment for Santa to recognize the drummer.
 func _drummer_deserves_credit() -> bool:
 	return (
 		battle.state.diversions > 0
@@ -279,14 +276,3 @@ func _drummer_deserves_credit() -> bool:
 		and not battle.state.is_over()
 		and eye().distance_to(battle.player.eye()) < 6.0
 	)
-
-
-func _praise_drumming() -> void:
-	if _drummer_deserves_credit() and battle.clock >= battle.speech_until:
-		_reply("Alder", "He's a toy.")
-		get_tree().create_timer(1.78).timeout.connect(_union_reply)
-
-
-func _union_reply() -> void:
-	if _drummer_deserves_credit() and battle.clock >= battle.speech_until:
-		_reply("Santa", "He's union.")

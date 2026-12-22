@@ -56,6 +56,7 @@ func _build_snow() -> void:
 	tool.generate_tangents()
 	var snow := MeshInstance3D.new()
 	snow.mesh = tool.commit()
+	snow.layers |= ReinTeam.TEAM_LIGHT
 	snow.material_override = Look.surface("snow")
 	snow.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	add_child(snow)

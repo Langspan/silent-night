@@ -174,9 +174,9 @@ func kick(from: Vector3) -> bool:
 
 func arm(charge_model: Node3D, from: Vector3) -> void:
 	charge = charge_model
-	add_child(charge)
+	_panel.add_child(charge)
 	var side := -signf(through(from).dot(global_basis.z))
-	charge.position = Vector3(0, 0, 0.045 * side)
+	charge.position = Vector3(_width * .5, -.01, .012 * side)
 	charge.rotation.y = 0.0 if side > 0.0 else PI
 
 

@@ -118,7 +118,9 @@ func test_safe_release_credits_the_drummer() -> void:
 	await physics_frames(5)
 	santa.untie()
 	await physics_frames(470)
-	check(lines.has("He's a toy.") and lines.has("He's union."), "reward safe extraction")
+	check(
+		lines.count("I heard the drum. I knew you'd come.") == 1, "Santa recognizes the diversion"
+	)
 	await stage.close()
 	var result := MissionState.new()
 	result.free_hostage()
@@ -143,6 +145,7 @@ func test_flight_team_and_the_warrant() -> void:
 	for entry: String in [
 		"Burgermeister|Two billion counts of breaking and entering.",
 		"Santa|They left me cookies.",
+		"Santa|I heard the drum. I knew you'd come.",
 		"North Pole Actual|The Burgermeister's got Santa. Bring him home."
 	]:
 		var filename := entry.sha256_text().left(16)
@@ -222,3 +225,101 @@ func test_lower_strand_grip_and_release() -> void:
 	await physics_frames(182)
 	check(not is_instance_valid(rig) and rifle.visible, "rifle returns after descent")
 	await stage.close()
+
+
+func test_gadgets_and_team_receive_the_scene_lighting() -> void:
+	var stage: Stage = await Stage.open(tree)
+	stage.clear_captors()
+	stage.clear_elves()
+	var house := stage.battle.house
+	var team := house.grounds.carriage().get_node("FlightTeam") as ReinTeam
+	var drum := Node3D.new()
+	stage.battle.add_child(drum)
+	ToyDesign.drummer(drum)
+	var parcel := ToyDesign.parcel()
+	var door := house.doors["front_door"]
+	door.arm(parcel, door.center() + Vector3.BACK)
+	var closed := parcel.global_position
+	var globe := ToyDesign.bauble()
+	stage.battle.add_child(globe)
+	for prop: Node3D in [drum, parcel, globe, team]:
+		for mesh: MeshInstance3D in prop.find_children("*", "MeshInstance3D", true, false):
+			if mesh == team.shadows or mesh.get_parent() in team.heads:
+				continue
+			check(mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "prop casts")
+			var mat := mesh.get_active_material(0)
+			if mat is ShaderMaterial:
+				var code := (mat as ShaderMaterial).shader.code
+				check(not "unshaded" in code and not "shadows_disabled" in code, "lit shader")
+			else:
+				check(mat is BaseMaterial3D and not mat.disable_receive_shadows, "lit surface")
+	var shell := globe.get_node("RubyGlass") as MeshInstance3D
+	var crown := globe.get_node("Crown") as MeshInstance3D
+	check(shell.material_override != crown.material_override, "separate glass and cap")
+	check(
+		is_equal_approx(shell.mesh.get_aabb().size.x, 2 * ToyDesign.GLASS_RADIUS), "sphere radius"
+	)
+	door.locked = false
+	door.use()
+	await physics_frames(20)
+	check(parcel.global_position.distance_to(closed) > .05, "charge follows the cracked door")
+	door.detonate()
+	await physics_frames(3)
+	check(not is_instance_valid(parcel), "no floating parcel")
+	await stage.close()
+
+
+func test_quiet_restraint_views_and_interrupts() -> void:
+	for mode: String in ["arrest", "alarm", "reduced", "release", "turn", "walls", "night vision"]:
+		var stage: Stage = await Stage.open(tree)
+		stage.clear_elves()
+		stage.clear_captors()
+		stage.place(Vector3(9.8, 0, 2.4), 180)
+		var p := stage.player
+		var guard := stage.battle.captors[1]
+		guard.process_mode = Node.PROCESS_MODE_INHERIT
+		guard.place([Vector3(9.92, 0, 3.31)] as Array[Vector3], PI)
+		stage.battle.tuning.reduce_motion = mode == "reduced"
+		if mode == "night vision":
+			p.tools.toggle_night_vision()
+		if mode == "walls":
+			for side: int in [-1, 1]:
+				var wall := StaticBody3D.new()
+				var collision := CollisionShape3D.new()
+				var shape := BoxShape3D.new()
+				shape.size = Vector3(.12, 3, 3)
+				collision.shape = shape
+				wall.add_child(collision)
+				stage.battle.add_child(wall)
+				wall.global_position = p.global_position + Vector3(side * .75, 1.5, 0)
+		await physics_frames(4)
+		stage.bot.key(KEY_Y, true)
+		await physics_frames(5)
+		stage.bot.key(KEY_Y, false)
+		check(guard.secured, "held during " + mode)
+		check(
+			p.camera.current == (mode in ["reduced", "walls", "night vision"]),
+			"side camera for " + mode
+		)
+		if mode == "alarm":
+			stage.battle.raise_alarm()
+		elif mode == "release":
+			await physics_frames(2)
+			stage.bot.key(KEY_Y, true)
+		elif mode == "turn":
+			stage.turn(1.0)
+		elif mode == "arrest":
+			await physics_frames(45)
+			check(p.camera.current and p.hands.visible, "control is first person")
+			stage.bot.key(KEY_F, true)
+			await physics_frames(35)
+			check(not p.camera.current and guard.secured, "wrist shot during fastening")
+			stage.bot.key(KEY_F, false)
+		await physics_frames(4)
+		check(p.camera.current and p.hands.visible, "sight restored on " + mode)
+		check(guard.secured == (mode != "release"), "grip independent of view on " + mode)
+		if mode == "arrest":
+			stage.bot.key(KEY_F, true)
+			await physics_frames(64)
+			check(guard.body.in_cuffs and p.camera.current, "finished quietly")
+		await stage.close()

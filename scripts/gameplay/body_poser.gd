@@ -17,6 +17,9 @@ var body: SoldierBody
 var yielding := -1.0
 var sit := 0.0
 var cuffed := Damped.new()
+var pin_target: Captor
+var snatch := 0.
+var fasten := 0.
 var crouch := Damped.new()
 var crouch_goal := 0.0
 var tuck := Damped.new()
@@ -111,10 +114,13 @@ func apply() -> void:
 		_loose_arms(1.0 - sit)
 	if sit > 0.001:
 		_seat(sit)
-	if body.weapon != null:
+	if is_instance_valid(pin_target):
+		_restrain()
+	elif body.weapon != null:
 		_hold_rifle()
 	if yielding >= 0.0:
 		_hands_up()
+		body.show_bands(1. if body.in_cuffs else smoothstep(.47, .89, fasten))
 
 
 func _hold_rifle() -> void:
@@ -194,8 +200,17 @@ func _raise(arm: PackedStringArray, beside: Vector3, weight: float) -> void:
 
 func _behind_back(weight: float) -> void:
 	if not body.in_cuffs:
-		_turn("Spine01", Vector3(.056, -.145, .035), weight)
-		_bend("Head", Vector3(.14, .38 + sin(_time * 1.7) * .065, -.11), weight)
+		var recoil := sin(PI * smoothstep(.025, .43, yielding))
+		var dip := sin(PI * smoothstep(.12, .63, yielding))
+		_turn(
+			"Spine01", Vector3(.056 + .24 * dip, -.145 - .32 * recoil, .035 + .18 * recoil), weight
+		)
+		_bend("RightShoulder", Vector3(.2, -.26, .12), recoil * weight)
+		_bend(
+			"Head",
+			Vector3(.14 + .18 * dip, .38 + sin(_time * 1.7) * .065, -.11 - .17 * recoil),
+			weight
+		)
 	else:
 		_bend("Head", Vector3(0.34, 0, 0.04), weight)
 	_cross_wrists(weight, 0.17)
@@ -332,3 +347,32 @@ func _alert_pose() -> void:
 		),
 		0.79 * alert
 	)
+
+
+## Reach to the other skeleton only after its arms start to fold. The fixed
+## upper-arm lengths matter especially when a guard backs up against a wall.
+func _restrain() -> void:
+	var turn := sin(PI * smoothstep(.0, .46, snatch))
+	var tie := smoothstep(.1, .54, fasten)
+	var draw := sin(PI * smoothstep(.54, .95, fasten))
+	_bend("Spine01", Vector3(.21 + turn * .18 + tie * .2, -.20 * turn, .08), 1.)
+	_bend("Head", Vector3(.16 + .37 * tie, .11, -.1), 1.)
+	var rig := pin_target.body.skeleton
+	for side: int in [-1, 1]:
+		var first := side < 0
+		var across := body.global_basis.x * side
+		var side_name := "Left" if first else "Right"
+		var from := rig.get_bone_global_pose(rig.find_bone(side_name + "Arm"))
+		var to := rig.get_bone_global_pose(rig.find_bone(side_name + "Hand"))
+		var collar := rig.global_transform * from.origin + pin_target.global_basis.z * .062
+		collar.y += .026 if first else -.049
+		var wrist := rig.global_transform * to.origin + pin_target.global_basis.z * .036
+		var handoff := smoothstep(.19, .49, snatch) if not first else tie
+		var at := (
+			collar.lerp(wrist, handoff)
+			+ across * (.032 + draw * .095)
+			+ Vector3.UP * (.072 * draw if first else .018)
+		)
+		ArmReach.solve(
+			body.skeleton, LEFT if first else RIGHT, at, across * 1.2 + Vector3.DOWN * .52
+		)

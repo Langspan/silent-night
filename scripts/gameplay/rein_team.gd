@@ -2,6 +2,8 @@
 class_name ReinTeam
 extends Node3D
 
+## The harness light only reaches the team and snow. Keep the lodge out of its shadow map.
+const TEAM_LIGHT := 1 << 10
 const TEAM := preload("res://assets/models/winter_team.glb")
 const FUR := preload("res://scripts/gameplay/winter_coat.gdshader")
 const FOG := preload("res://scripts/gameplay/cold_air.gdshader")
@@ -65,14 +67,15 @@ func hitch(sleigh: Node3D, grounds: Grounds) -> void:
 	add_child(shadows)
 	_tack.generate_normals()
 	harness.mesh = _tack.commit()
+	harness.layers |= TEAM_LIGHT
 	var leather := StandardMaterial3D.new()
 	leather.albedo_color = Color("622219")
 	leather.cull_mode = BaseMaterial3D.CULL_DISABLED
 	harness.material_override = leather
 	leather.roughness = .48
 	add_child(harness)
-	_light(Vector3(2.3, 2.45, -7), Color(1, .65, .35), 1.85)
-	_light(Vector3(-2.5, 3.2, -10.3), Color(.38, .61, 1), 2.2)
+	_light(Vector3(2.45, 2.75, -8.15), Color(1, .64, .35), 2.7, true)
+	_light(Vector3(-2.9, 3.45, -11.9), Color(.49, .68, 1), 1.88, false)
 
 
 func _fit(animal: Node3D, index: int) -> void:
@@ -83,6 +86,7 @@ func _fit(animal: Node3D, index: int) -> void:
 		if part is MeshInstance3D:
 			var mesh := part as MeshInstance3D
 			mesh.material_override = coat
+			mesh.layers |= TEAM_LIGHT
 			if mesh.name == "Stag":
 				mesh.extra_cull_margin = .65
 			mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -107,14 +111,30 @@ func _fit(animal: Node3D, index: int) -> void:
 	animal.add_child(solid)
 
 
-func _light(at: Vector3, tint: Color, energy: float) -> void:
-	var light := OmniLight3D.new()
+func _light(at: Vector3, tint: Color, energy: float, casts: bool) -> void:
+	var light: Light3D = SpotLight3D.new() if casts else OmniLight3D.new()
 	light.light_color = tint
 	light.light_energy = energy
 	light.light_volumetric_fog_energy = 0
-	light.omni_range = 6.2
+	if light is SpotLight3D:
+		light.spot_range = 7.6
+		light.spot_angle = 66.
+		light.spot_angle_attenuation = .42
+	else:
+		(light as OmniLight3D).omni_range = 6.55
+	light.shadow_enabled = casts
+	light.light_cull_mask = TEAM_LIGHT
+	light.shadow_caster_mask = TEAM_LIGHT
+	light.shadow_blur = 1.35
+	light.light_size = .12
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 22.
+	light.distance_fade_shadow = 16.
+	light.distance_fade_length = 7.
 	light.position = at
 	add_child(light)
+	if casts:
+		light.look_at(to_global(Vector3(0., .57, -8.2)), Vector3.UP)
 
 
 func _trace(first: Vector3, last: Vector3) -> void:
